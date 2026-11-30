@@ -5,6 +5,8 @@ import { archiveHref } from "@/lib/journal-archive";
 import { ArticleBody } from "./article-body";
 import { MediaFrame } from "@/components/site/primitives";
 import { siteStyles } from "@/components/site/styles";
+import { siteOrigin } from "@/lib/seo-config";
+import { articleMarkdownPath } from "@/lib/markdown-paths";
 
 export function ContentsNavigation({ entries }: { entries: ContentsEntry[] }) {
   if (entries.length < 3) return null;
@@ -39,6 +41,7 @@ export function RelatedWriting({ articles }: { articles: JournalArticle[] }) {
 }
 
 export function ReadingTemplate({ article, html, contents, related }: { article: JournalArticle; html: string; contents: ContentsEntry[]; related: JournalArticle[] }) {
+  const canonicalUrl = new URL(`/blog/${article.slug}`, siteOrigin()).href;
   return <div className={`${siteStyles.container} ${siteStyles.sectionSpace}`}>
     <article lang={article.language} className="mx-auto max-w-[68ch] min-w-0 [overflow-wrap:anywhere]">
       <Link className={siteStyles.link} href="/blog">← Journal</Link>
@@ -54,6 +57,12 @@ export function ReadingTemplate({ article, html, contents, related }: { article:
       {article.kind === "sketchbook" ? <SketchbookPanels panels={article.panels} /> : null}
       {article.kind === "sketchbook" ? <h2 className={`${siteStyles.sectionTitle} mt-12`}>Learning notes</h2> : null}
       <ArticleBody html={html} />
+      <section aria-labelledby="cite-article-title" className="mt-12 border-t border-current/20 pt-8">
+        <h2 id="cite-article-title" className="text-xl">Cite this article</h2>
+        <p className="mt-3 text-meta">Miki Lombardi. “{article.title}.” Published <time dateTime={article.date}>{article.date}</time>{article.updated ? <>, updated <time dateTime={article.updated}>{article.updated}</time></> : null}.</p>
+        <a className={`${siteStyles.link} mt-3 underline underline-offset-4 [overflow-wrap:anywhere]`} href={canonicalUrl}>{canonicalUrl}</a>
+        <a className={`${siteStyles.link} mt-3 underline underline-offset-4`} href={articleMarkdownPath(article.slug)}>Read as Markdown</a>
+      </section>
     </article>
     <RelatedWriting articles={related} />
   </div>;

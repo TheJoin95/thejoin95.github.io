@@ -3,6 +3,9 @@ import { NextRequest } from "next/server";
 import { proxy } from "@/proxy";
 import slugs from "@/content/journal-routes.json";
 import { publishedArticles } from "@/lib/journal";
+import { acceptsMarkdown, negotiatedMarkdownPath } from "@/lib/markdown-negotiation";
+import { GET as homeMarkdown } from "@/app/markdown/route";
+import { GET as pageMarkdownGET, generateStaticParams as pageMarkdownParams } from "@/app/markdown/[page]/route";
 test("the build route inventory admits published articles and rejects unknown/private routes before streaming", () => {
   expect(slugs).toEqual(publishedArticles().map(article => article.slug));
   expect(proxy(new NextRequest(`https://example.com/blog/${slugs[0]}`)).status).toBe(200);
@@ -32,4 +35,38 @@ test("indexing headers follow the build decision and canonical host, independent
     expect(proxy(new NextRequest("http://localhost/about", { headers: { Host: "example.com" } })).headers.get("X-Robots-Tag")).toBeNull();
     expect(proxy(new NextRequest("https://preview.netlify.app/about")).headers.get("X-Robots-Tag")).toBe("noindex, follow");
   } finally { process.env.PORTFOLIO_INDEXABLE = previous; }
+});
+test("explicit Markdown requests rewrite canonical public pages", async () => {
+  expect(acceptsMarkdown(null)).toBe(false);
+  expect(acceptsMarkdown("text/html, application/xhtml+xml")).toBe(false);
+  expect(acceptsMarkdown("text/markdown;q=0")).toBe(false);
+  expect(acceptsMarkdown("text/markdown, text/html;q=0.5")).toBe(true);
+  expect(negotiatedMarkdownPath("/missing")).toBeUndefined();
+  for (const [path, target] of [["/", "/markdown"], ...pageMarkdownParams().map(({ page }) => [`/${page}`, `/markdown/${page}`]), [`/blog/${slugs[0]}`, `/blog/${slugs[0]}/markdown`], ["/work/imagegonord", "/work/imagegonord/markdown"]]) {
+    const markdown = proxy(new NextRequest(`https://example.com${path}`, { headers: { Accept: "text/markdown" } }));
+    expect(markdown.headers.get("x-middleware-rewrite")).toBe(`https://example.com${target}`);
+    expect(markdown.headers.get("vary")).toBe("Accept");
+    expect(proxy(new NextRequest(`https://example.com${path}`, { headers: { Accept: "text/html" } })).headers.get("x-middleware-rewrite")).toBeNull();
+  }
+  expect(proxy(new NextRequest("https://example.com/blog/unknown", { headers: { Accept: "text/markdown" } })).status).toBe(404);
+  const response = homeMarkdown();
+  expect(response.headers.get("content-type")).toContain("text/markdown");
+  expect(response.headers.get("vary")).toBe("Accept");
+  expect(response.headers.get("link")).toBe('<https://example.com/>; rel="canonical"');
+  const body = await response.text();
+  expect(body).toContain("# Miki Lombardi");
+  expect(body).toContain("## Selected work");
+  expect(body).toContain("https://example.com/blog/2019-12-21-microfrontend-from-00-to-20s");
+  for (const { page } of pageMarkdownParams()) {
+    const response = await pageMarkdownGET(new Request(`https://example.com/${page}`), { params: Promise.resolve({ page }) });
+    expect(response.headers.get("content-type")).toContain("text/markdown");
+    expect(response.headers.get("vary")).toBe("Accept");
+    expect(await response.text()).toContain(`Canonical: https://example.com/${page}`);
+  }
+  const secondPage = proxy(new NextRequest("https://example.com/blog?page=2", { headers: { Accept: "text/markdown" } }));
+  expect(secondPage.headers.get("x-middleware-rewrite")).toBe("https://example.com/markdown/blog?page=2");
+  const paged = await pageMarkdownGET(new Request("https://example.com/markdown/blog?page=2"), { params: Promise.resolve({ page: "blog" }) });
+  expect(paged.headers.get("link")).toBe('<https://example.com/blog?page=2>; rel="canonical"');
+  expect(await paged.text()).toContain("Page 2 of");
+  expect((await pageMarkdownGET(new Request("https://example.com/missing"), { params: Promise.resolve({ page: "missing" }) })).status).toBe(404);
 });

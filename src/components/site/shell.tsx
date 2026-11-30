@@ -21,12 +21,15 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  return <footer className="surface-charcoal [padding-block:var(--section-space)_max(var(--section-space),env(safe-area-inset-bottom))]" id="contact"><div className={cn(siteStyles.container, "grid gap-8 desktop:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] desktop:items-center")}>
-    <h2 className={siteStyles.sectionTitle}>Let’s talk.</h2>
-    <nav aria-label="Contact"><ul className="flex list-none flex-col flex-wrap gap-2 p-0 md:grid md:grid-cols-2 desktop:flex desktop:flex-row desktop:justify-between">{contacts.map(contact => <li key={contact.href}>
-      {"action" in contact ? <AnalyticsActionLink className={siteStyles.link} href={contact.href} action={contact.action} download={"download" in contact ? contact.download : undefined}>
-        {contact.label}{"detail" in contact ? <span className="text-meta text-muted-foreground"> ({contact.detail})</span> : null}
-      </AnalyticsActionLink> : <a className={siteStyles.link} href={contact.href}>{contact.label}<ArrowUpRight size={18} aria-hidden="true" /></a>}
-    </li>)}</ul></nav>
+  return <footer className="surface-charcoal [padding-block:var(--section-space)_max(var(--section-space),env(safe-area-inset-bottom))]" id="contact"><div className={cn(siteStyles.container, "grid gap-8")}>
+    <div className="grid gap-8 desktop:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] desktop:items-center">
+      <h2 className={siteStyles.sectionTitle}>Let’s talk.</h2>
+      <nav aria-label="Contact"><ul className="flex list-none flex-col flex-wrap gap-2 p-0 md:grid md:grid-cols-2 desktop:flex desktop:flex-row desktop:justify-between">{contacts.map(contact => <li key={contact.href}>
+        {"action" in contact ? <AnalyticsActionLink className={siteStyles.link} href={contact.href} action={contact.action} download={"download" in contact ? contact.download : undefined}>
+          {contact.label}{"detail" in contact ? <span className="text-meta text-muted-foreground"> ({contact.detail})</span> : null}
+        </AnalyticsActionLink> : <a className={siteStyles.link} href={contact.href}>{contact.label}<ArrowUpRight size={18} aria-hidden="true" /></a>}
+      </li>)}</ul></nav>
+    </div>
+    <Link className={cn(siteStyles.link, "justify-self-start text-meta underline underline-offset-4")} href="/privacy">Privacy policy</Link>
   </div></footer>;
 }

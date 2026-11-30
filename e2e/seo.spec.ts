@@ -1,8 +1,52 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import slugs from "../src/content/journal-routes.json";
-const pages = ["/", "/work", "/about", "/blog", "/play", "/lab"];
+const pages = ["/", "/work", "/about", "/blog", "/play", "/lab", "/privacy"];
 const article = "/blog/2019-12-21-microfrontend-from-00-to-20s";
+
+test("homepage Link header discovers a real JSON-LD profile and RSS feed", async ({ request }) => {
+  const home = await request.get("/");
+  const link = home.headers()["link"];
+  expect(link).toContain('</.well-known/site-profile>; rel="describedby"; type="application/ld+json"');
+  expect(link).toContain('</rss.xml>; rel="alternate"; type="application/rss+xml"');
+  const profile = await request.get("/.well-known/site-profile");
+  expect(profile.status()).toBe(200);
+  expect(profile.headers()["content-type"]).toContain("application/ld+json");
+  expect(profile.headers()["x-robots-tag"]).toContain("noindex");
+  const data = await profile.json();
+  expect(data["@graph"].some((entry: { "@type": string }) => entry["@type"] === "WebSite")).toBe(true);
+});
+
+test("Accept negotiation serves Markdown on canonical content URLs while browsers receive HTML", async ({ request }) => {
+  for (const path of [...pages, article, "/work/imagegonord"]) {
+    const markdown = await request.get(path, { headers: { Accept: "text/markdown" } });
+    expect(markdown.status()).toBe(200);
+    expect(markdown.headers()["content-type"]).toContain("text/markdown");
+    expect(markdown.headers()["vary"]).toContain("Accept");
+    expect(await markdown.text()).toContain(`Canonical: http://127.0.0.1:3109${path}`);
+    const html = await request.get(path, { headers: { Accept: "text/html" } });
+    expect(html.headers()["content-type"]).toContain("text/html");
+  }
+  expect((await request.get("/opengraph-image", { headers: { Accept: "text/markdown" } })).headers()["content-type"]).toContain("image/png");
+});
+
+test("agent search is advertised in HTML and Markdown and returns sourced Markdown results", async ({ page, request }) => {
+  for (const path of ["/", "/blog/2019-12-21-microfrontend-from-00-to-20s", "/work/imagegonord"]) {
+    await page.goto(path);
+    await expect(page.locator('head meta[name="agent:endpoint"]')).toHaveAttribute("content", "http://127.0.0.1:3109/.well-known/search?q={query}");
+    await expect(page.locator('head meta[name="agent:method"]')).toHaveAttribute("content", "GET");
+    await expect(page.locator('head meta[name="agent:instructions"]')).toHaveAttribute("content", /Search published pages/);
+    await expect(page.locator('head meta[name="agent:documentation"]')).toHaveAttribute("content", "http://127.0.0.1:3109/.well-known/search/docs");
+    const markdown = await request.get(path, { headers: { Accept: "text/markdown" } });
+    expect(await markdown.text()).toContain('endpoint: "http://127.0.0.1:3109/.well-known/search?q={query}"');
+  }
+  const search = await request.get("/.well-known/search?q=chromatique%20palette");
+  expect(search.status()).toBe(200);
+  expect(search.headers()["content-type"]).toContain("text/markdown");
+  expect(await search.text()).toContain("# Search results for: \"chromatique palette\"");
+  expect((await request.get("/.well-known/search?q=")).status()).toBe(400);
+  expect((await request.get("/.well-known/search/docs")).headers()["content-type"]).toContain("text/markdown");
+});
 
 test("the branded favicon and home-screen icon are advertised and served", async ({ page, request }) => {
   await page.goto("/");
@@ -51,6 +95,8 @@ test("all public pages serve consistent metadata, noindex and social PNGs to cra
     const html = await response.text();
     expect(html).toContain('property="og:url"'); expect(html).toContain('application/ld+json');
     expect(html).toContain("Micro Frontends"); expect(response.headers()["x-robots-tag"]).toContain("noindex");
+    expect(html).toContain("Cite this article");
+    expect(html).toContain(`href="http://127.0.0.1:3109${article}"`);
   }
   await context.close();
 });
@@ -72,6 +118,19 @@ test("RSS parses as XML, contains all public articles and prelaunch sitemap stay
   await page.goto("/blog"); await expect(page.getByRole("link", { name: "Subscribe via RSS" })).toHaveAttribute("href", "/rss.xml");
   for (const path of ["/newsletter/confirmed", "/missing-page", "/articles/2017-02-16-how-to-backup-all-collections-from-mongodb-on-raspberry.md"]) {
     expect((await request.get(path)).headers()["x-robots-tag"]).toContain("noindex");
+  }
+});
+test("long-form pages expose Markdown alternates while HTML remains canonical", async ({ page, request }) => {
+  for (const path of [article, "/work/imagegonord"]) {
+    await page.goto(path);
+    await expect(page.locator('head link[rel="alternate"][type="text/markdown"]')).toHaveAttribute("href", `http://127.0.0.1:3109${path}/markdown`);
+    await expect(page.getByRole("link", { name: "Read as Markdown" })).toHaveAttribute("href", `${path}/markdown`);
+    const markdown = await request.get(`${path}/markdown`);
+    expect(markdown.status()).toBe(200);
+    expect(markdown.headers()["content-type"]).toContain("text/markdown");
+    expect(markdown.headers()["x-robots-tag"]).toContain("noindex");
+    expect(markdown.headers()["link"]).toBe(`<http://127.0.0.1:3109${path}>; rel="canonical"`);
+    expect(await markdown.text()).toContain(`Canonical: http://127.0.0.1:3109${path}`);
   }
 });
 test("three specific project cards and the missing-project fallback return real PNGs", async ({ request, page }) => {

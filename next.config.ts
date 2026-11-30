@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { seoConfiguration } from "./src/lib/seo-config";
+import { homepageDiscoveryLinks } from "./src/lib/discovery-links";
 const seo = seoConfiguration(process.env);
 
 const nextConfig: NextConfig = {
@@ -18,6 +19,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       ...(!seo.indexable ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] }] : []),
+      { source: "/", headers: [{ key: "Link", value: homepageDiscoveryLinks }] },
       { source: "/media/previews/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }] },
       { source: "/articles/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
       { source: "/rss.xml", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const routes = ["/", "/work", "/blog", "/play", "/about", "/lab", "/newsletter/confirmed"];
+const routes = ["/", "/work", "/blog", "/play", "/about", "/lab", "/privacy", "/newsletter/confirmed"];
 for (const width of [320, 390, 768, 1024, 1200, 1440]) {
   test(`shell reflows and all destinations work at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });

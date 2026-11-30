@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import journalSlugs from "../src/content/journal-routes.json";
 
 const article = "/blog/2019-12-21-microfrontend-from-00-to-20s";
-const pages = ["/", "/work", "/play", "/blog", "/about", "/newsletter/confirmed", "/not-a-page", "/work/imagegonord", "/work/supermarket", "/work/chromatique"];
+const pages = ["/", "/work", "/play", "/blog", "/about", "/privacy", "/newsletter/confirmed", "/not-a-page", "/work/imagegonord", "/work/supermarket", "/work/chromatique"];
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
 async function scan(page: Page) { return new AxeBuilder({ page }).withTags(tags).analyze(); }
 async function noOverflow(page: Page) {

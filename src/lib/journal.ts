@@ -49,7 +49,7 @@ export function publishedArticles() {
 }
 export function findArticle(slug: string) { return publishedArticles().find(article => article.slug === slug); }
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-export async function renderReading(body: string, archival = false) {
+export function preparedReadingMarkdown(body: string, archival = false) {
   let markdown = body;
   if (archival) {
     markdown = markdown.trimStart().replace(/^# [^\n]+\n/, "").replace(/<div class="mx-auto">\s*<img[^>]+source\.unsplash\.com[^>]*>\s*<\/div>/g, "")
@@ -72,6 +72,10 @@ export async function renderReading(body: string, archival = false) {
       }
     }
   }
+  return markdown;
+}
+export async function renderReading(body: string, archival = false) {
+  const markdown = preparedReadingMarkdown(body, archival);
   const contents: ContentsEntry[] = [];
   const html = String(await unified().use(remarkParse).use(remarkGfm).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw)
     .use(rehypeSanitize, { ...defaultSchema, tagNames: [...(defaultSchema.tagNames || []), "figure", "figcaption"], attributes: { ...defaultSchema.attributes, img: [...(defaultSchema.attributes?.img || []), "loading"] } })
@@ -80,10 +84,13 @@ export async function renderReading(body: string, archival = false) {
 }
 export async function renderMarkdown(body: string, archival = false) { return (await renderReading(body, archival)).html; }
 export function articleStructuredData(article: JournalArticle, origin: string) {
-  return { "@context": "https://schema.org", "@type": "BlogPosting", headline: article.title, description: article.description,
+  const url = new URL(`/blog/${article.slug}`, origin).href;
+  const home = new URL("/", origin).href;
+  return { "@context": "https://schema.org", "@type": "BlogPosting", "@id": `${url}#article`, headline: article.title, description: article.description,
     datePublished: article.date, ...(article.updated ? { dateModified: article.updated } : {}), inLanguage: article.language,
-    author: { "@type": "Person", name: "Miki Lombardi", url: new URL("/about", origin).href },
-    mainEntityOfPage: new URL(`/blog/${article.slug}`, origin).href,
+    author: { "@type": "Person", "@id": `${home}#miki`, name: "Miki Lombardi", url: new URL("/about", origin).href },
+    publisher: { "@id": `${home}#miki` }, isPartOf: { "@id": `${home}#website` },
+    mainEntityOfPage: url,
     image: new URL(`/blog/${article.slug}/share`, origin).href,
     ...(article.kind === "sketchbook" ? { genre: "Sketchbook", hasPart: article.panels.map(panel => ({ "@type": "ImageObject", contentUrl: new URL(panel.src, origin).href, description: panel.alt, caption: panel.caption, creditText: panel.credit, width: panel.width, height: panel.height })) } : {}) };
 }

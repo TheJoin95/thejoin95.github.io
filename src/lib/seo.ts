@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { siteOrigin } from "./seo-config";
+import { articleMarkdownPath } from "./markdown-paths";
 
 export const defaultShareAlt = "Portrait of Miki Lombardi. Software engineering & open source.";
-export const publicPages = ["/", "/work", "/blog", "/about", "/play", "/lab"] as const;
+export const publicPages = ["/", "/work", "/blog", "/about", "/play", "/lab", "/privacy"] as const;
 export function pageMetadata({ title, description, path, image = "/opengraph-image", imageAlt = defaultShareAlt }: {
   title: string; description: string; path: string; image?: string; imageAlt?: string;
 }): Metadata {
@@ -16,7 +17,8 @@ export function serializeStructuredData(value: unknown) { return JSON.stringify(
 
 export function articleMetadata(article: { title: string; description: string; slug: string; date: string; updated?: string }): Metadata {
   const metadata = pageMetadata({ title: article.title, description: article.description, path: `/blog/${article.slug}`, image: `/blog/${article.slug}/share`, imageAlt: `${article.title} — Miki Lombardi` });
-  return { ...metadata, authors: [{ name: "Miki Lombardi", url: new URL("/about", siteOrigin()).href }],
+  return { ...metadata, alternates: { ...metadata.alternates, types: { ...metadata.alternates?.types, "text/markdown": new URL(articleMarkdownPath(article.slug), siteOrigin()).href } },
+    authors: [{ name: "Miki Lombardi", url: new URL("/about", siteOrigin()).href }],
     openGraph: { ...metadata.openGraph, type: "article", title: article.title, publishedTime: article.date,
       ...(article.updated ? { modifiedTime: article.updated } : {}), authors: [new URL("/about", siteOrigin()).href] },
     twitter: { ...metadata.twitter, title: article.title } };

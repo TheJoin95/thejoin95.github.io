@@ -4,6 +4,7 @@ import { siteOrigin, siteIndexable } from "@/lib/seo-config";
 import { Analytics } from "@/components/analytics";
 import { SiteFooter, SiteHeader } from "@/components/site/shell";
 import "./globals.css";
+import { agentDiscovery } from "@/lib/agent-discovery";
 
 const instrumentSans = localFont({
   src: "../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2",
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
   alternates: { types: { "application/rss+xml": new URL("/rss.xml", siteOrigin()).href } },
   title: { default: "Miki Lombardi", template: "%s | Miki Lombardi" },
   description: "Ideas, writing, and experiments by Miki Lombardi.",
+  other: agentDiscovery(siteOrigin()),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

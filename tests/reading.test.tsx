@@ -58,6 +58,9 @@ describe("article and sketchbook reading", () => {
     expect(output).toContain("Website explanatory diagram, 2026. Test use only.");
     expect(output).toContain("Learning notes"); expect(output).toContain("Updated"); expect(output).toContain('dateTime="2020-01-02"');
     expect(output).toContain("Keep reading."); expect(output).toContain('href="/blog?tag=learning#archive"');
+    expect(output).toContain("Cite this article");
+    expect(output).toContain(`href="https://example.com/blog/${specimen.slug}"`);
+    expect(output).toContain(`Miki Lombardi. “${specimen.title}.” Published`);
     expect(html(<SketchbookPanels panels={[]} />)).toBe("");
     expect(html(<RelatedWriting articles={[]} />)).toContain("More writing will appear");
     expect(html(<RelatedWriting articles={[specimen]} />)).toContain("Sketchbook");
@@ -75,7 +78,7 @@ describe("article and sketchbook reading", () => {
   test("sketchbook discovery and metadata share real publication dates, authorship and media credit", () => {
     const publicSketch = { ...specimen, draft: false };
     const schema = articleStructuredData(publicSketch, "https://example.com");
-    expect(schema).toMatchObject({ "@type": "BlogPosting", genre: "Sketchbook", datePublished: "2020-01-01", dateModified: "2020-01-02", author: { name: "Miki Lombardi" }, hasPart: [{ creditText: specimen.panels[0].credit, description: specimen.panels[0].alt, contentUrl: "https://example.com/media/journal/microfrontends.svg" }, {}] });
+    expect(schema).toMatchObject({ "@type": "BlogPosting", "@id": "https://example.com/blog/sketchbook-reader-fixture#article", genre: "Sketchbook", datePublished: "2020-01-01", dateModified: "2020-01-02", author: { "@id": "https://example.com/#miki", name: "Miki Lombardi" }, publisher: { "@id": "https://example.com/#miki" }, isPartOf: { "@id": "https://example.com/#website" }, hasPart: [{ creditText: specimen.panels[0].credit, description: specimen.panels[0].alt, contentUrl: "https://example.com/media/journal/microfrontends.svg" }, {}] });
     const meta = articleMetadata(publicSketch);
     expect(meta.openGraph).toMatchObject({ type: "article", publishedTime: "2020-01-01", modifiedTime: "2020-01-02", images: [{ url: "https://example.com/blog/sketchbook-reader-fixture/share" }] });
     const published = visibleArticles([specimen, { ...publicSketch, slug: "public-sketch" }, { ...publicSketch, slug: "future", date: "2999-01-01" }], new Date("2026-11-13"));

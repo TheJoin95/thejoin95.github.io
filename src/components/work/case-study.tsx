@@ -5,6 +5,7 @@ import { StaticGallery } from "@/components/gallery/static-gallery";
 import { siteStyles } from "@/components/site/styles";
 import { Section } from "@/components/site/primitives";
 import { caseStudyPath, publishedCaseStudies, type CaseStudy, type StorySection } from "@/content/case-studies";
+import { projectMarkdownPath } from "@/lib/markdown-paths";
 
 function StoryBodySection({ section }: { section: StorySection }) {
   return <Section labelledBy={section.id}><div className={siteStyles.editorialRow}>
@@ -29,6 +30,7 @@ export function CaseStudyPage({ story }: { story: CaseStudy }) {
       <h1 className="mt-8 max-w-[18ch] text-[clamp(2.8rem,7vw,6rem)] leading-[1.04] tracking-[-0.04em] text-balance [overflow-wrap:anywhere]">{project.title}</h1>
       <p className="mt-8 max-w-[68ch] text-xl leading-relaxed">{story.introduction}</p>
       <p className="mt-5 flex flex-wrap items-center gap-x-3 text-base"><span>{project.status || "Open-source project"}</span><span aria-hidden="true">·</span><span>Story by <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/about">Miki Lombardi</Link></span></p>
+      <a className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4" href={projectMarkdownPath(project.id)}>Read as Markdown</a>
       <dl className="mt-10 grid max-w-[85rem] gap-8 border-t border-current/20 pt-8 md:grid-cols-2">
         <div><dt className="font-medium">My contribution</dt><dd className="mt-2 max-w-[68ch]">{project.contribution}</dd></div>
         <div><dt className="font-medium">Project context</dt><dd className="mt-2 max-w-[68ch]">{story.team}</dd></div>

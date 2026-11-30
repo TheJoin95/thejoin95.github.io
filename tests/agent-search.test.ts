@@ -5,6 +5,8 @@ import { agentDiscovery, agentMarkdownFrontmatter } from "@/lib/agent-discovery"
 import { searchCorpus, searchResultsMarkdown, searchSite } from "@/lib/agent-search";
 import { publishedArticles } from "@/lib/journal";
 import { publishedCaseStudies } from "@/content/case-studies";
+import searchIndex from "@/content/search-index.json";
+import { siteOrigin } from "@/lib/seo-config";
 
 const origin = "https://example.com";
 
@@ -33,6 +35,13 @@ test("search ranks published source pages, covers static and project content, an
   expect(searchResultsMarkdown("xyznomatchterm", documents)).toContain("No matching public pages");
 });
 
+test("generated search index preserves every published page and story", () => {
+  const expected = searchCorpus(publishedArticles(), publishedCaseStudies, siteOrigin());
+  expect(new Set(searchIndex.map(document => document.url))).toEqual(new Set(expected.map(document => new URL(document.url).pathname)));
+  expect(searchIndex.some(document => document.url.endsWith("/privacy") && document.body.includes("unsubscribe"))).toBe(true);
+  expect(searchIndex.some(document => document.url.includes("microfrontend-from-00-to-20s"))).toBe(true);
+});
+
 test("search route returns Markdown results and clear Markdown errors", async () => {
   const response = await searchGET(new Request(`${origin}/.well-known/search?q=supermarket%20redis`));
   expect(response.status).toBe(200);
@@ -41,7 +50,7 @@ test("search route returns Markdown results and clear Markdown errors", async ()
   expect(response.headers.get("cache-control")).toBe("no-store");
   const body = await response.text();
   expect(body).toStartWith('# Search results for: "supermarket redis"');
-  expect(body).toContain(`${origin}/work/supermarket`);
+  expect(body).toContain(`${siteOrigin()}/work/supermarket`);
   for (const q of ["", "x".repeat(161)]) {
     const invalid = await searchGET(new Request(`${origin}/.well-known/search?q=${q}`));
     expect(invalid.status).toBe(400);
